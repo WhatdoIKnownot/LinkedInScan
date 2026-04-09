@@ -1,0 +1,29 @@
+c618c82b06266481627ccade925546ba|# Vikas Prabhakar — Engineering Director, Papaya Payments
+
+**Location:** San Carlos, CA | prabhakar.vikas@gmail.com
+
+---
+
+## Experience
+**~14 years** of engineering leadership (PayPal 2011–2021, Papaya Payments 2021–Present)
+
+---
+
+## Top 5 Technical Skills
+Java/TypeScript/Python, Payment Systems Architecture, AI-Driven SDLC (Claude Code), Distributed Data Pipelines (Hadoop/Spark), HIPAA/SOC2 Compliance Infrastructure
+
+---
+
+## Top 5 Leadership Achievements
+- **90% latency reduction** at PayPal: SLA dropped from 2s → 300ms (p95); hardware footprint cut 90%; **$2M annualized savings**
+- **90% faster time-to-market** on PayPal's core payments re-architecture with zero business impact
+- **Reduced maintenance team from 15 → 2 engineers** via legacy pricing engine refactor
+- **Launched Brazil offshore hub**: hired 10+ engineers, implemented talent development framework for multi-geography delivery
+- **Aligned engineering velocity to $100M+ business goals** at Papaya via Results Ownership culture and AI-assisted SDLC modernization
+
+---
+
+## Domain Specializations
+1. **Payments & Fintech** (core payments, pricing engines, multi-processor integration)
+2. **Loyalty & Engagement Platforms** (zero-to-one build, global market expansion)
+3. **Platform Engineering & Compliance** (HIPAA, SOC2, RBAC, data governance)

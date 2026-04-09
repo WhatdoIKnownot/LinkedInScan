@@ -1,0 +1,11 @@
+config.yaml
+chroma_db/
+linkedin_session.pkl
+.env
+__pycache__/
+*.pyc
+.DS_Store
+target/*
+.venv/
+*.egg-info/
+dist/

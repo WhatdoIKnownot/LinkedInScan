@@ -1,0 +1,33 @@
+linkedin:
+  email: "your_linkedin_email@example.com"
+  password: "your_linkedin_password"
+  session_cookie_path: "./linkedin_session.pkl"
+
+anthropic:
+  api_key: "sk-ant-..."
+  model: "claude-sonnet-4-6"
+
+search:
+  keywords:
+    - "Director of Engineering"
+    - "VP of Engineering"
+    - "Engineering Director"
+    - "VP Engineering Fintech"
+  locations:
+    - "San Francisco Bay Area"  # in-office + hybrid
+    - "United States"           # remote jobs (filtered by f_WT=2)
+  include_remote: true          # adds f_WT=2 filter to "United States" search
+  date_posted: "past_month"     # past_week | past_month
+  max_jobs_per_run: 100         # circuit breaker — covers both location passes
+  delay_between_jobs_seconds: 3
+  delay_between_pages_seconds: 5
+
+paths:
+  resume_pdf: "./resume/ViPrabhakar.pdf"
+  target_dir: "./target"
+  chroma_db_dir: "./chroma_db"
+
+agent:
+  headless: false               # set to false on first run to handle 2FA/CAPTCHA manually
+  max_retries: 3
+  retry_delay_seconds: 10

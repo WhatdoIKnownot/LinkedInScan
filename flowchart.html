@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
+  <style>body { background: #1a1a1a; display: flex; justify-content: center; }</style>
+</head>
+<body>
+  <div class="mermaid">
+flowchart TD
+    A([Start]) --> B[Load config.yaml]
+    B --> C[Initialize LinkedInScanAgent]
+    C --> D["Parse and Cache Resume PDF - ResumeParser"]
+    D --> E["Generate Resume Summary - Claude Haiku, cached by MD5 hash"]
+    E --> F{Run Mode?}
+
+    F -->|Single Job| G[run_single job_id]
+    G --> H["Fetch Job by ID - LinkedIn Playwright"]
+    H --> I["Claude Full Analysis - Skip all filters"]
+    I --> W["OutputWriter.write"]
+
+    F -->|Batch| J["Start LinkedIn Scraper - Playwright Chromium"]
+    J --> K{"Session Cookies less than 12 hrs old?"}
+    K -->|Yes| L[Reuse Session]
+    K -->|No| M[Login with email and password]
+    M --> N{"Checkpoint or 2FA detected?"}
+    N -->|Yes| O["Prompt user to complete 2FA - wait for input"]
+    O --> P[Verify Login]
+    N -->|No| P
+    P --> L
+
+    L --> Q["Iterate keyword x location combos"]
+    Q --> R["Build LinkedIn Search URL - date, seniority, full-time, remote"]
+    R --> S["Navigate to Search Results - start = 0, 25, 50..."]
+    S --> T{Rate Limited?}
+    T -->|Yes| U[Sleep 60s and Retry]
+    U --> S
+    T -->|No| V[Extract Job Cards from DOM]
+    V --> X{More Cards?}
+    X -->|No| Y{More Pages?}
+    Y -->|Yes| Z["start += 25, Sleep 5s"]
+    Z --> S
+    Y -->|No| AA{"More keyword/location combos?"}
+    AA -->|Yes| Q
+    AA -->|No| AB([End - Return Stats])
+
+    X -->|Yes| AC["Fetch Full Job Details - _fetch_job_by_id"]
+    AC --> AD{CSS Selectors Successful?}
+    AD -->|No| AE[Fallback: Parse Body Text]
+    AD -->|Yes| AF[Build JobPosting Object]
+    AE --> AF
+
+    AF --> AG{"Filter 1 - Exact Dedup - JobStore.is_seen?"}
+    AG -->|Seen| AH["Skip - stats.skipped++"]
+    AH --> AI[Sleep 3s]
+    AI --> X
+
+    AG -->|Not Seen| AJ{"Filter 2 - Relevance - 2+ keywords in title/desc?"}
+    AJ -->|Irrelevant| AH
+
+    AJ -->|Relevant| AK{"Filter 3 - Location - Bay Area or Remote?"}
+    AK -->|Wrong Location| AH
+
+    AK -->|OK| AL{"Filter 4 - Semantic Dedup - cosine dist < 0.12?"}
+    AL -->|Similar Exists| AH
+
+    AL -->|Unique| AM{Triage Enabled?}
+    AM -->|Yes| AN["Claude Haiku Triage - Quick 0-100 score"]
+    AN --> AO{Score >= 45?}
+    AO -->|No| AH
+    AO -->|"Yes or API Error"| AP
+
+    AM -->|No| AP["Claude Sonnet Full Analysis - analyze_job"]
+    AP --> AQ{API Call Successful?}
+    AQ -->|RateLimitError| AR["Retry with backoff - 60s x attempt"]
+    AR --> AP
+    AQ -->|5xx Error| AS["Retry with backoff - 10s x attempt"]
+    AS --> AP
+    AQ -->|4xx Error| AT["stats.failed++"]
+    AT --> AI
+    AQ -->|Max Retries| AT
+
+    AQ -->|Success| AU["Parse Tool Use Response - MatchAnalysis and ResumeRecommendations"]
+    AU --> AV{"Match Score >= min_cover_letter_score?"}
+    AV -->|Yes| AW["Generate Cover Letter - included in analysis"]
+    AV -->|No| AX["Cover Letter = empty string"]
+    AW --> AY[Build OutputRecord]
+    AX --> AY
+
+    AY --> W
+    W --> BA[Write analysis.json]
+    W --> BB[Write cover_letter.txt]
+    W --> BC[Apply Resume Recommendations to Resume Text]
+    BC --> BD["Write resume_updated.pdf - ReportLab rendering"]
+    BD --> BE["JobStore.mark_seen - Store embeddings in ChromaDB"]
+    BE --> BF["stats.processed++"]
+    BF --> AI
+
+    style A fill:#2d6a4f,color:#fff
+    style AB fill:#2d6a4f,color:#fff
+    style AH fill:#b5451b,color:#fff
+    style AT fill:#b5451b,color:#fff
+    style W fill:#1d3557,color:#fff
+    style AP fill:#457b9d,color:#fff
+    style AN fill:#457b9d,color:#fff
+
+  </div>
+</body>
+</html>
+
