@@ -154,7 +154,7 @@ _SYSTEM_INSTRUCTIONS = (
     "roles at fintech and payments companies. Analyze job descriptions with precision and honesty. "
     "Provide targeted, specific resume edits — never generic advice. "
     "When writing cover letters: confident, direct, first-person voice. No hollow openers like "
-    "'excited to apply', 'passionate about', or 'I believe'."
+    "'excited to apply', 'passionate about', 'I believe', or 'at the intersection of'."
 )
 
 _TRIAGE_SYSTEM_INSTRUCTIONS = (
@@ -216,7 +216,7 @@ class ClaudeAnalyzer:
     """Single Claude API call per job using tool use for structured output and prompt caching."""
 
     def __init__(self, config: AnthropicConfig) -> None:
-        self._client = anthropic.Anthropic(api_key=config.api_key)
+        self._client = anthropic.Anthropic(api_key=config.api_key, timeout=120.0)
         self._model = config.model
         self._triage_model = config.triage_model
 
@@ -256,11 +256,15 @@ class ClaudeAnalyzer:
     ) -> Tuple[Optional[MatchAnalysis], List[ResumeRecommendation], str]:
         """Analyze a job in a single API call. Returns (match, recommendations, cover_letter)."""
 
+        connections_line = (
+            f"\nCONNECTIONS AT COMPANY: {', '.join(job.connections)}"
+            if job.connections else ""
+        )
         prompt = f"""Analyze this job opportunity against the candidate's profile.
 
 JOB TITLE: {job.title}
 COMPANY: {job.company}
-LOCATION: {job.location}
+LOCATION: {job.location}{connections_line}
 
 JOB DESCRIPTION:
 {_preprocess_jd(job.description)}
@@ -366,9 +370,10 @@ COVER LETTER INSTRUCTIONS (when writing one):
                 print(f"[{log_prefix}] No tool_use block in response.")
                 return None
 
-            except anthropic.RateLimitError:
+            except (anthropic.RateLimitError, anthropic.APITimeoutError) as e:
+                label = "Rate limit" if isinstance(e, anthropic.RateLimitError) else "Timeout"
                 wait = 60 * (attempt + 1)
-                print(f"[{log_prefix}] Rate limit hit. Waiting {wait}s (attempt {attempt+1}/{max_retries})...")
+                print(f"[{log_prefix}] {label}. Waiting {wait}s (attempt {attempt+1}/{max_retries})...")
                 time.sleep(wait)
             except anthropic.APIStatusError as e:
                 if e.status_code >= 500:

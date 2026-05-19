@@ -18,8 +18,8 @@ from .models import JobPosting
 # Selectors — update here when LinkedIn changes their DOM
 # ---------------------------------------------------------------------------
 SELECTORS = {
-    "login_email": "#username",
-    "login_password": "#password",
+    "login_email": "input[name='session_key'], input[autocomplete='username'], #username",
+    "login_password": "input[name='session_password'], input[type='password'], #password",
     "login_button": "button[type='submit']",
     "nav_me": "div.global-nav__me",                            # presence = logged in
     "feed_identity": "div.feed-identity-module",               # alternate logged-in signal
@@ -35,6 +35,13 @@ SELECTORS = {
     "job_date_posted": ".job-details-jobs-unified-top-card__primary-description-without-tagline span, .tvm__text",
     "job_employment_type": ".job-details-jobs-unified-top-card__job-insight span, .job-details-jobs-unified-top-card__workplace-type",
     "limited_banner": "div.artdeco-empty-state__message",
+    "connections": [
+        ".jobs-premium-applicant-insights a.artdeco-entity-lockup__title",
+        ".jobs-premium-applicant-insights__social-connections a",
+        ".hirer-social-proof-shared-connections a",
+        "[class*='social-proof'] a[href*='/in/']",
+        ".job-details-connections-section a",
+    ],
 }
 
 # LinkedIn URL date filter codes
@@ -105,8 +112,9 @@ class LinkedInScraper:
 
         # Fresh login
         print("[auth] Logging in to LinkedIn...")
-        page.goto("https://www.linkedin.com/login", timeout=30000)
-        page.wait_for_selector(SELECTORS["login_email"], timeout=10000)
+        page.goto("https://www.linkedin.com/login", timeout=30000, wait_until="domcontentloaded")
+        page.wait_for_timeout(2000)
+        page.wait_for_selector(SELECTORS["login_email"], timeout=30000)
 
         page.type(SELECTORS["login_email"], self._config.linkedin.email, delay=60)
         page.type(SELECTORS["login_password"], self._config.linkedin.password, delay=55)
@@ -259,6 +267,7 @@ class LinkedInScraper:
             f"f_TPR={date_code}",
             "f_JT=F",       # Full-time
             "f_E=4%2C5",    # Seniority: Director(4), VP(5)
+            "sortBy=DD",    # Most recent first
         ]
         if remote:
             params.append("f_WT=2")  # Remote work type
@@ -294,6 +303,10 @@ class LinkedInScraper:
                 print(f"[scrape] Skipping job {job_id} — missing title or description")
                 return None
 
+            connections = self._scrape_connections(page)
+            if connections:
+                print(f"[scrape] Connections at {company}: {', '.join(connections)}")
+
             return JobPosting(
                 job_id=job_id,
                 title=title.strip(),
@@ -305,6 +318,7 @@ class LinkedInScraper:
                 seniority_level=self._infer_seniority(title),
                 description=description.strip(),
                 scraped_at=datetime.now(timezone.utc).isoformat(),
+                connections=connections,
             )
 
         except Exception as e:
@@ -350,6 +364,19 @@ class LinkedInScraper:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _scrape_connections(self, page: Page) -> List[str]:
+        """Extract 2nd/3rd-degree connection names shown on the job detail page."""
+        for selector in SELECTORS["connections"]:
+            try:
+                els = page.query_selector_all(selector)
+                names = [el.inner_text().strip() for el in els]
+                names = [n for n in names if n]
+                if names:
+                    return names
+            except Exception:
+                continue
+        return []
 
     def _extract_job_id(self, card, href: str) -> Optional[str]:
         # Try data-job-id attribute on card or its children

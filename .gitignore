@@ -1,6 +1,8 @@
 config.yaml
 chroma_db/
 linkedin_session.pkl
+credentials.json
+google_token.json
 .env
 __pycache__/
 *.pyc
@@ -9,3 +11,4 @@ target/*
 .venv/
 *.egg-info/
 dist/
+resume/*

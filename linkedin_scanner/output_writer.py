@@ -6,12 +6,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from reportlab.lib.enums import TA_LEFT
-from reportlab.lib.pagesizes import LETTER
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
-
 from .models import OutputRecord, ResumeRecommendation
 
 
@@ -40,12 +34,12 @@ class OutputWriter:
                 f.write(record.cover_letter)
             print(f"[output] Wrote {cl_path}")
 
-        # resume_updated.pdf
+        # resume_updated.md
         if resume_text:
             updated_text = _apply_recommendations(resume_text, record.resume_recommendations)
-            resume_path = job_dir / "resume_updated.pdf"
-            _write_resume_pdf(str(resume_path), updated_text, record)
-            print(f"[output] Wrote {resume_path}")
+            md_path = job_dir / "resume_updated.md"
+            _write_resume_markdown(str(md_path), updated_text)
+            print(f"[output] Wrote {md_path}")
 
         return folder_name
 
@@ -111,50 +105,22 @@ def _apply_recommendations(resume_text: str, recommendations: List[ResumeRecomme
     return "\n".join(lines)
 
 
-def _write_resume_pdf(path: str, resume_text: str, record: OutputRecord) -> None:
-    """Render the updated resume text to a clean PDF."""
-    doc = SimpleDocTemplate(
-        path,
-        pagesize=LETTER,
-        leftMargin=0.85 * inch,
-        rightMargin=0.85 * inch,
-        topMargin=0.85 * inch,
-        bottomMargin=0.85 * inch,
-    )
+def _write_resume_markdown(path: str, resume_text: str) -> None:
+    """Write the updated resume text as a Markdown file.
 
-    styles = getSampleStyleSheet()
-    normal = ParagraphStyle(
-        "ResumeNormal",
-        parent=styles["Normal"],
-        fontSize=10,
-        leading=14,
-        alignment=TA_LEFT,
-    )
-    section_header = ParagraphStyle(
-        "SectionHeader",
-        parent=styles["Normal"],
-        fontSize=11,
-        leading=15,
-        spaceBefore=10,
-        spaceAfter=2,
-        fontName="Helvetica-Bold",
-    )
-
-    story = []
-
+    All-caps lines are treated as section headers (## heading).
+    Everything else is written as plain paragraph text.
+    Upload the resulting .md file to Google Drive and open with Google Docs.
+    """
+    lines = []
     for line in resume_text.splitlines():
         stripped = line.strip()
-
         if not stripped:
-            story.append(Spacer(1, 0.05 * inch))
-            continue
-
-        # Detect all-caps section headers (e.g. EXPERIENCE, EDUCATION)
-        if stripped.isupper() and len(stripped) > 2:
-            story.append(Paragraph(stripped, section_header))
+            lines.append("")
+        elif stripped.isupper() and len(stripped) > 2:
+            lines.append(f"## {stripped}")
         else:
-            # Escape HTML special chars for ReportLab
-            safe = stripped.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            story.append(Paragraph(safe, normal))
+            lines.append(stripped)
 
-    doc.build(story)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))

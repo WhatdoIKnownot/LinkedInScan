@@ -15,6 +15,7 @@ class JobPosting(BaseModel):
     seniority_level: Optional[str] = None
     description: str
     scraped_at: str
+    connections: List[str] = []  # 2nd/3rd-degree connection names at this company
 
 
 class ResumeRecommendation(BaseModel):
