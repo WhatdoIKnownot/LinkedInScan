@@ -266,7 +266,7 @@ class LinkedInScraper:
             f"location={quote_plus(location)}",
             f"f_TPR={date_code}",
             "f_JT=F",       # Full-time
-            "f_E=4%2C5",    # Seniority: Director(4), VP(5)
+            "f_E=5%2C6",    # Seniority: Director(5), Executive(6) — VP roles are tagged as one of these, not 4 (Mid-Senior)
             "sortBy=DD",    # Most recent first
         ]
         if remote:
